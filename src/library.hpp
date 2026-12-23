@@ -26,9 +26,13 @@ inline QString zoria() {
 #endif
     return {};
 }
-inline QStringList sceneFolders() {
-    QStringList l = scene::folders(program());
-    if (l.isEmpty() && !zoria().isEmpty()) for (const QFileInfo& i : QDir(zoria() + "/vendor/scrim/scenes").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) if (scene::isScene(i.filePath())) l << i.canonicalFilePath();
+inline QStringList sceneFolders() {                                   // the first of a name is the one: the program's own before what lies elsewhere
+    QStringList all;
+    if (!zoria().isEmpty()) for (const QFileInfo& i : QDir(zoria() + "/vendor/scrim/scenes").entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) if (scene::isScene(i.filePath())) all << i.canonicalFilePath();
+    all += scene::folders(program());
+    QStringList l;
+    QSet<QString> names;
+    for (const QString& f : all) if (const QString n = QFileInfo(f).fileName(); !names.contains(n)) names << n, l << f;
     return l;
 }
 // "lagoon-ridges-quiet.png" -> "Lagoon ridges, quiet"

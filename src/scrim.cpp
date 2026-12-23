@@ -1,6 +1,6 @@
 // SCRIM — Scenes, Curated Records & Images in Motion: what stands behind everything.
 //
-//   scrim                     the window (the one there is, when there is one)
+//   scrim [--show | --hide | --toggle]   the window (the one there is, when there is one); put away
 //   scrim --put PATH          a picture, or a scene's folder, behind everything
 //   scrim --next [--due]      another one, from what was kept (--due: only when its time has come)
 //   scrim --draw [--pipe]     the desktop itself (draw.hpp)
@@ -22,6 +22,8 @@ public:
     explicit Door(ui::Window& w) : m_w(w) {}
 public slots:
     Q_SCRIPTABLE void Show() { m_w.bring(); }
+    Q_SCRIPTABLE void Hide() { m_w.close(); }
+    Q_SCRIPTABLE void Toggle() { if (m_w.isActiveWindow()) m_w.close(); else m_w.bring(); }
 private:
     ui::Window& m_w;
 };
@@ -38,7 +40,7 @@ int main(int argc, char** argv) {
     QStringList args;
     for (int i = 1; i < argc; ++i) args << QString::fromLocal8Bit(argv[i]);
     if (args.contains("--help") || args.contains("-h")) {
-        puts("scrim                     the window\nscrim --put PATH          a picture, or a scene's folder, behind everything\nscrim --next [--due]      another one, from what was kept\n"
+        puts("scrim [--show | --hide | --toggle]   the window\nscrim --put PATH          a picture, or a scene's folder, behind everything\nscrim --next [--due]      another one, from what was kept\n"
              "scrim --draw [--pipe]     draws it on the desktop\nscrim --shot SCENE OUT.png [SECONDS [WIDTH HEIGHT]]\nscrim --check SCENE");
         return 0;
     }
@@ -65,10 +67,12 @@ int main(int argc, char** argv) {
         fprintf(stderr, "scrim: %s\n", qPrintable(why));
         return 1;
     }
-    if (!args.isEmpty()) { fprintf(stderr, "scrim: %s is not known here (scrim --help)\n", qPrintable(word)); return 2; }
+    const bool hide = word == "--hide";
+    if (args.size() > 1 || (args.size() == 1 && !hide && word != "--show" && word != "--toggle")) { fprintf(stderr, "scrim: %s is not known here (scrim --help)\n", qPrintable(word)); return 2; }
 
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && bus.interface()->isServiceRegistered(AppName) && QDBusInterface(AppName, "/", AppName, bus).call("Show").type() != QDBusMessage::ErrorMessage) return 0;
+    if (bus.isConnected() && bus.interface()->isServiceRegistered(AppName) && QDBusInterface(AppName, "/", AppName, bus).call(hide ? "Hide" : word == "--toggle" ? "Toggle" : "Show").type() != QDBusMessage::ErrorMessage) return 0;
+    if (hide) return 0;
     QApplication app(argc, argv);
     app.setApplicationName("SCRIM");
     library::drawer = QCoreApplication::applicationFilePath();

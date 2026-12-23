@@ -2,7 +2,7 @@
 //
 //   $XDG_CONFIG_HOME/scrim/scrim.json     folders, sources that are on, what was kept, how often to change, when to rest
 //   $XDG_STATE_HOME/scrim/now             what `scrim --draw` shows (a picture or a scene's folder), one line
-//   $XDG_STATE_HOME/scrim/pictures.json   where a fetched picture came from: author, licence, page
+//   $XDG_DATA_HOME/scrim/pictures.json    where a fetched picture came from: author, licence, page
 //   $XDG_CACHE_HOME/scrim/                answers and thumbnails of the sources
 #pragma once
 #include <QDateTime>
@@ -19,9 +19,12 @@
 namespace place {
 
 inline QString under(QStandardPaths::StandardLocation l) { return QStandardPaths::writableLocation(l) + "/scrim"; }
-inline QString config() { return under(QStandardPaths::GenericConfigLocation) + "/scrim.json"; }
+inline QString config() {                                             // a ZORIA session gives its programs a folder of its own: the user's is this one
+    const QString base = qEnvironmentVariable("ZORIA_BASE_CONFIG_HOME");
+    return (base.startsWith('/') ? base + "/scrim" : under(QStandardPaths::GenericConfigLocation)) + "/scrim.json";
+}
 inline QString now() { return under(QStandardPaths::GenericStateLocation) + "/now"; }
-inline QString pictures() { return under(QStandardPaths::GenericStateLocation) + "/pictures.json"; }
+inline QString pictures() { return under(QStandardPaths::GenericDataLocation) + "/pictures.json"; }
 inline QString cache() { return under(QStandardPaths::GenericCacheLocation); }
 
 inline bool write(const QString& path, const QByteArray& text) {
